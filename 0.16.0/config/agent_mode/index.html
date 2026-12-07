@@ -1,0 +1,3517 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How the Idsec CLI behaves when driven by AI coding agents and scripts, and how agent mode is enabled.">
+      
+      
+        <meta name="author" content="CyberArk">
+      
+      
+      
+        <link rel="prev" href="../telemetry/">
+      
+      
+        <link rel="next" href="../proxy/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../media/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>Agent mode - Idsec CLI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="dark-blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#agent-mode" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Idsec CLI" class="md-header__button md-logo" aria-label="Idsec CLI" data-md-component="logo">
+      
+  <img src="../../media/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Idsec CLI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Agent mode
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="dark-blue" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cyberark/idsec-cli-golang" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Idsec CLI" class="md-nav__button md-logo" aria-label="Idsec CLI" data-md-component="logo">
+      
+  <img src="../../media/logo.svg" alt="logo">
+
+    </a>
+    Idsec CLI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cyberark/idsec-cli-golang" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How to guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prerequisites
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/working_with_profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work with profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/working_with_idsec_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work with Idsec cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/upgrade_to_the_latest_version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to the latest version
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/refreshing_authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refresh authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/ci_authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Non-interactive / CI authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/simple_commands_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simple commands workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user workflows
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    End-user workflows
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_databases_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user database workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_databases_with_short_connstring_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user database with short connstring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_databases_psql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user psql workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_kubernetes_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user Kubernetes workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_ssh_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user SSH workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/enduser_rdp_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-user RDP workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/install_sia_connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install SIA connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/onboard_pcloud_account/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboard pCloud account
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/edit_sia_settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit SIA Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/add_sia_certificate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add SIA Certificate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/create_identity_policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create Identity Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/create_identity_service_user_with_attributes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create Identity Service User With Attributes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/create_pcloud_application/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create pCloud Application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/ars_access_requests_cli_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ARS access requests CLI workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_17" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_17" id="__nav_4_17_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_17">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Policy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/policy/db_policy_cli_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB Policy CLI workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/policy/vm_policy_cli_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VM Policy CLI workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/policy/cloud_access_policy_cli_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud Access Policy CLI workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_18" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_18" id="__nav_4_18_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_18">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SIA Doctor
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sia_doctor/check_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor Check Client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sia_doctor/check_target/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor Check Target
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sia_doctor/check_connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor Check Connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sia_doctor/check_domain_controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor Check Domain Controller
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sia_doctor/check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA Doctor Check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sca_native_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCA just-in-time elevation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sca_k8s_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCA Kubernetes access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/commands_examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Access Space
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ARS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cmgr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMGR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/configure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure, Login & Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/pcloud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pCloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Cloud Access (SCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sechub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Monitoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/sia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CLI commands
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/configure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/exec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Config
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../credentials_file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credentials file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../telemetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent mode
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#activation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Activation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auto-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changes-in-agent-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changes in agent mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Precedence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output contract
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output contract">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#streams-and-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streams and exit codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#envelope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Envelope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#success-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Success output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#confirmations-and-interactive-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Confirmations and interactive commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#telemetry-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config_file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Logging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#activation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Activation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Activation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auto-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changes-in-agent-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changes in agent mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Precedence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output contract
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output contract">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#streams-and-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streams and exit codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#envelope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Envelope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#success-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Success output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#confirmations-and-interactive-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Confirmations and interactive commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#telemetry-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry tag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="agent-mode">Agent mode<a class="headerlink" href="#agent-mode" title="Permanent link">&para;</a></h1>
+<p>Agent mode makes <code>idsec</code> safe to drive from AI coding agents and scripts. In agent mode the CLI never prompts, never uses color, and writes exactly one JSON envelope to stdout per invocation. Failures are reported in the same envelope with a stable error code.</p>
+<p>To discover which services, actions and flags exist, use <a href="../../commands/schema/"><code>idsec schema</code></a>. It prints the same surface as JSON and does not need a profile.</p>
+<h2 id="activation">Activation<a class="headerlink" href="#activation" title="Permanent link">&para;</a></h2>
+<p>Agent mode is turned on or off by flags, environment variables, the configuration file, or auto-detection of a known AI coding agent.</p>
+<h3 id="flags">Flags<a class="headerlink" href="#flags" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>--agent</code> turns agent mode on for the command.</li>
+<li><code>--no-agent</code> turns agent mode off, even when an agent is detected.</li>
+<li><code>--agent</code> and <code>--no-agent</code> are mutually exclusive. Passing both is a usage error and is printed as plain text on stderr (no envelope).</li>
+</ul>
+<p>Both flags are accepted on every command, including <code>version</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Flag position</p>
+<p>Put the flag after the command, as in <code>idsec version --agent</code> or <code>idsec profiles list --agent</code>. Placing it before the command (<code>idsec --agent version</code>) does not enable agent mode: the root command falls through to <code>exec</code>, so the output is exec's help text.</p>
+</div>
+<h3 id="environment-variables">Environment variables<a class="headerlink" href="#environment-variables" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>IDSEC_AGENT_MODE</code> sets agent mode explicitly. It accepts <code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> to turn agent mode on, and <code>0</code>, <code>false</code>, <code>no</code>, <code>off</code> to turn it off. Values are case-insensitive. Any other value is ignored.</li>
+<li><code>IDSEC_FORCE_AGENT_MODE</code> forces agent mode on. It accepts only the truthy values (<code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code>). It never forces agent mode off: a falsy value is treated as not set.</li>
+</ul>
+<p>Both variables can also be set in <code>~/.idsec/config.yaml</code>. The configuration file is loaded before agent mode is resolved, so a key there takes effect like an environment variable. See <a href="../config_file/">Configuration file</a>.</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1"># ~/.idsec/config.yaml</span>
+<span class="nt">IDSEC_AGENT_MODE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+</code></pre></div></td></tr></table></div>
+<h3 id="auto-detection">Auto-detection<a class="headerlink" href="#auto-detection" title="Permanent link">&para;</a></h3>
+<p>When no flag or variable decides the mode, the CLI looks for variables set by known AI coding agents. A variable counts if it is set to a non-empty value, so <code>CURSOR_AGENT=0</code> still enables agent mode. The first match wins, in the order below.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Variable</th>
+<th>Slug</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>CLAUDECODE</code></td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>CLAUDE_CODE</code></td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>CURSOR_AGENT</code></td>
+<td><code>cursor</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>CODEX</code></td>
+<td><code>codex</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>OPENAI_CODEX</code></td>
+<td><code>codex</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>AIDER</code></td>
+<td><code>aider</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>CLINE</code></td>
+<td><code>cline</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>WINDSURF_AGENT</code></td>
+<td><code>windsurf</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>GITHUB_COPILOT</code></td>
+<td><code>copilot</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>AMAZON_Q</code></td>
+<td><code>amazon-q</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>AWS_Q_DEVELOPER</code></td>
+<td><code>amazon-q</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>GEMINI_CODE_ASSIST</code></td>
+<td><code>gemini</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>SRC_CODY</code></td>
+<td><code>cody</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>PI_CODING_AGENT</code></td>
+<td><code>pi</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>AGENT</code></td>
+<td><code>generic</code></td>
+</tr>
+</tbody>
+</table>
+<p>To opt out of auto-detection, pass <code>--no-agent</code> or set <code>IDSEC_AGENT_MODE=0</code>. CI variables are not detectors, so a CI system alone does not enable agent mode.</p>
+<h3 id="what-changes-in-agent-mode">What changes in agent mode<a class="headerlink" href="#what-changes-in-agent-mode" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Color is off.</li>
+<li>Prompts and interactive paging are off. Commands that need a prompt refuse instead (see <a href="#confirmations-and-interactive-commands">Confirmations and interactive commands</a>).</li>
+<li>Informational output is forced on, even with <code>--silent</code>.</li>
+<li>Stdout carries only the envelope.</li>
+<li><code>--format</code>, <code>--page-size</code> and <code>--raw</code> have no effect. <code>--query</code> runs on the payload inside the envelope.</li>
+</ul>
+<h2 id="precedence">Precedence<a class="headerlink" href="#precedence" title="Permanent link">&para;</a></h2>
+<p>The first matching row decides the mode:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Precedence</th>
+<th>Source</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1 (highest)</td>
+<td><code>--no-agent</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>--agent</code></td>
+<td>on</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>IDSEC_FORCE_AGENT_MODE</code> (truthy only)</td>
+<td>on</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><code>IDSEC_AGENT_MODE</code></td>
+<td>on or off, as set</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Auto-detection</td>
+<td>on, if an agent variable is set</td>
+</tr>
+<tr>
+<td style="text-align: right;">6 (lowest)</td>
+<td>Default</td>
+<td>off</td>
+</tr>
+</tbody>
+</table>
+<p>Two worked examples:</p>
+<ul>
+<li><code>IDSEC_AGENT_MODE=0</code> with <code>CLAUDECODE=1</code> gives off. Row 4 beats row 5.</li>
+<li><code>IDSEC_FORCE_AGENT_MODE=1</code> with <code>--no-agent</code> gives off. Row 1 beats row 3.</li>
+</ul>
+<h2 id="output-contract">Output contract<a class="headerlink" href="#output-contract" title="Permanent link">&para;</a></h2>
+<h3 id="streams-and-exit-codes">Streams and exit codes<a class="headerlink" href="#streams-and-exit-codes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>stdout</strong> carries the envelope only.</li>
+<li><strong>stderr</strong> carries human text and stable <code>idsec:</code> lines.</li>
+<li>Exit code <code>0</code> means success. A failing command exits non-zero, with exit code <code>1</code> for most failures.</li>
+<li>Exception: <code>status --quiet</code> writes nothing and reports only through its exit code, described under <a href="#success-output">Success output</a>.</li>
+</ul>
+<p>See <a href="../../getting_started/#output-streams">Getting started</a> for the general stream rules.</p>
+<h3 id="envelope">Envelope<a class="headerlink" href="#envelope" title="Permanent link">&para;</a></h3>
+<p>Every envelope is one compact JSON line with no HTML escaping. Fields appear in this order:</p>
+<p><code>status</code>, <code>data</code>, <code>message</code>, <code>error</code> (<code>code</code>, <code>message</code>, <code>details</code>), <code>count</code>, <code>truncated</code>, <code>warnings</code>, <code>hints</code>, <code>agent</code></p>
+<ul>
+<li>A success envelope always carries <code>data</code>, which may be <code>null</code>.</li>
+<li><code>agent</code> is the detected agent slug. It is omitted when no agent was detected.</li>
+</ul>
+<p><strong>Stability.</strong> Error codes and <code>details.kind</code> values are never changed or reused. Envelope changes are additive only. The <code>idsec:</code> stderr lines are also stable.</p>
+<h3 id="success-output">Success output<a class="headerlink" href="#success-output" title="Permanent link">&para;</a></h3>
+<p>The following describes the shape of <code>data</code> by command.</p>
+<ul>
+<li><strong>Lists</strong> (<code>data</code> is an array plus <code>count</code>). <code>truncated: true</code> appears only if the stream stopped early because an item could not be serialized. Agents must check it.</li>
+<li><strong><code>--query</code></strong> runs on the payload, not on the envelope. One result becomes <code>data</code>. Several results become an array with <code>count</code>. No result gives <code>[]</code> with <code>count: 0</code>.</li>
+<li><strong>Dry runs</strong> (<code>exec --dry-run</code>, <code>configure --dry-run</code>) give <code>{"dry_run": true, "plan": ...}</code>. Secrets are masked before <code>--query</code> runs, and the query result replaces <code>plan</code>.</li>
+</ul>
+<p>Per-command <code>data</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th><code>data</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exec</code></td>
+<td>The action result (a list, an object, or a scalar). Dry runs follow the rule above.</td>
+</tr>
+<tr>
+<td><code>schema</code></td>
+<td>The schema document.</td>
+</tr>
+<tr>
+<td><code>login</code></td>
+<td>Per-authenticator tokens. <code>token</code> and <code>refresh_token</code> are hidden unless <code>--show-tokens</code> is passed, which also gates their use as <code>--query</code> input.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>The profile status. A missing profile gives <code>exists: false</code> with exit code <code>0</code>. <code>--json</code> is ignored. <code>--quiet</code> writes nothing and exits <code>2</code> (no profile), <code>3</code> (no authenticators), <code>4</code> (not authenticated) or <code>5</code> (token expired).</td>
+</tr>
+<tr>
+<td><code>profiles list</code>, <code>show</code>, <code>add</code>, <code>clone</code>, <code>delete</code>, <code>clear</code></td>
+<td>See the next section.</td>
+</tr>
+<tr>
+<td><code>configure</code></td>
+<td>The saved profile.</td>
+</tr>
+<tr>
+<td><code>cache clear</code></td>
+<td><code>null</code>, with a message.</td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td>The query result.</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Version metadata. A newer release adds <code>latest_version</code> and a warning.</td>
+</tr>
+</tbody>
+</table>
+<p>Sample, from <code>idsec version --agent</code> (the <code>version</code> field is the release version of the build used to produce this page):</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="p">{</span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="s2">&quot;success&quot;</span><span class="p">,</span><span class="nt">&quot;data&quot;</span><span class="p">:{</span><span class="nt">&quot;build_date&quot;</span><span class="p">:</span><span class="s2">&quot;26-11-2026T11:12:30Z&quot;</span><span class="p">,</span><span class="nt">&quot;build_number&quot;</span><span class="p">:</span><span class="s2">&quot;0&quot;</span><span class="p">,</span><span class="nt">&quot;git_branch&quot;</span><span class="p">:</span><span class="s2">&quot;main&quot;</span><span class="p">,</span><span class="nt">&quot;git_commit&quot;</span><span class="p">:</span><span class="s2">&quot;aacca257c0924797bd6bfbf5ffa40801b80e922b&quot;</span><span class="p">,</span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="s2">&quot;v1.0.0&quot;</span><span class="p">}}</span>
+</code></pre></div></td></tr></table></div>
+<p>Sample dry run, from <code>idsec exec sia access install-connector --dry-run --agent</code> with the connector flags:</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="p">{</span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="s2">&quot;success&quot;</span><span class="p">,</span><span class="nt">&quot;data&quot;</span><span class="p">:{</span><span class="nt">&quot;dry_run&quot;</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">&quot;plan&quot;</span><span class="p">:{</span><span class="nt">&quot;operation&quot;</span><span class="p">:</span><span class="s2">&quot;sia.access.install_connector&quot;</span><span class="p">,</span><span class="nt">&quot;profile&quot;</span><span class="p">:</span><span class="s2">&quot;idsec&quot;</span><span class="p">,</span><span class="nt">&quot;resolved_args&quot;</span><span class="p">:{</span><span class="nt">&quot;connector-os&quot;</span><span class="p">:</span><span class="s2">&quot;Linux&quot;</span><span class="p">,</span><span class="nt">&quot;connector-type&quot;</span><span class="p">:</span><span class="s2">&quot;ON-PREMISE&quot;</span><span class="p">,</span><span class="nt">&quot;private-key-path&quot;</span><span class="p">:</span><span class="s2">&quot;/home/user/.ssh/connector_key.pem&quot;</span><span class="p">,</span><span class="nt">&quot;retry-count&quot;</span><span class="p">:</span><span class="s2">&quot;10&quot;</span><span class="p">,</span><span class="nt">&quot;retry-delay&quot;</span><span class="p">:</span><span class="s2">&quot;5&quot;</span><span class="p">,</span><span class="nt">&quot;target-machine&quot;</span><span class="p">:</span><span class="s2">&quot;10.0.0.5&quot;</span><span class="p">,</span><span class="nt">&quot;username&quot;</span><span class="p">:</span><span class="s2">&quot;ec2-user&quot;</span><span class="p">,</span><span class="nt">&quot;winrm-protocol&quot;</span><span class="p">:</span><span class="s2">&quot;https&quot;</span><span class="p">},</span><span class="nt">&quot;secret_fields&quot;</span><span class="p">:[]}}}</span>
+</code></pre></div></td></tr></table></div>
+<h3 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h3>
+<p>When a command fails, the envelope has <code>status: "error"</code> and an <code>error</code> object. Exit code is <code>1</code> unless the command documents another code.</p>
+<p>Sample, from <code>idsec exec pcloud nosuch --agent</code>:</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="p">{</span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="s2">&quot;error&quot;</span><span class="p">,</span><span class="nt">&quot;error&quot;</span><span class="p">:{</span><span class="nt">&quot;code&quot;</span><span class="p">:</span><span class="s2">&quot;UNKNOWN_COMMAND&quot;</span><span class="p">,</span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="s2">&quot;unknown command \&quot;nosuch\&quot; for \&quot;idsec exec pcloud\&quot;&quot;</span><span class="p">,</span><span class="nt">&quot;details&quot;</span><span class="p">:{</span><span class="nt">&quot;available&quot;</span><span class="p">:[</span><span class="s2">&quot;accounts&quot;</span><span class="p">,</span><span class="s2">&quot;applications&quot;</span><span class="p">,</span><span class="s2">&quot;platforms&quot;</span><span class="p">,</span><span class="s2">&quot;safes&quot;</span><span class="p">,</span><span class="s2">&quot;target-platforms&quot;</span><span class="p">],</span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="s2">&quot;unknown_command&quot;</span><span class="p">,</span><span class="nt">&quot;parent&quot;</span><span class="p">:</span><span class="s2">&quot;idsec exec pcloud&quot;</span><span class="p">,</span><span class="nt">&quot;token&quot;</span><span class="p">:</span><span class="s2">&quot;nosuch&quot;</span><span class="p">}},</span><span class="nt">&quot;hints&quot;</span><span class="p">:[</span><span class="s2">&quot;run `idsec exec pcloud --help` to list available commands&quot;</span><span class="p">]}</span>
+</code></pre></div></td></tr></table></div>
+<p>Error codes:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PROFILE_NOT_FOUND</code></td>
+<td>The named profile does not exist.</td>
+</tr>
+<tr>
+<td><code>CONFIG_ERROR</code></td>
+<td>The profile or configuration is invalid.</td>
+</tr>
+<tr>
+<td><code>USERNAME_REQUIRED</code></td>
+<td>A login needs a username and none was supplied.</td>
+</tr>
+<tr>
+<td><code>SECRET_REQUIRED</code></td>
+<td>A login needs a secret and none was supplied.</td>
+</tr>
+<tr>
+<td><code>AUTH_FAILED</code></td>
+<td>Authentication was rejected.</td>
+</tr>
+<tr>
+<td><code>MFA_REQUIRED</code></td>
+<td>The login requires a second factor that agent mode cannot provide.</td>
+</tr>
+<tr>
+<td><code>ENDPOINT_UNREACHABLE</code></td>
+<td>A service endpoint could not be reached.</td>
+</tr>
+<tr>
+<td><code>KEYRING_FAILURE</code></td>
+<td>The credential store could not be read or written.</td>
+</tr>
+<tr>
+<td><code>CERTIFICATE_ERROR</code></td>
+<td>A TLS certificate could not be verified.</td>
+</tr>
+<tr>
+<td><code>MISSING_REQUIRED_INPUT</code></td>
+<td>A required flag or input was not provided.</td>
+</tr>
+<tr>
+<td><code>INTERACTIVE_REQUIRED</code></td>
+<td>The command needs a terminal.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_COMMAND</code></td>
+<td>The command or service name is not known.</td>
+</tr>
+<tr>
+<td><code>INVALID_INPUT</code></td>
+<td>A flag, value or query is invalid.</td>
+</tr>
+<tr>
+<td><code>NOT_AUTHENTICATED</code></td>
+<td>The profile is not logged in.</td>
+</tr>
+<tr>
+<td><code>ACTION_FAILED</code></td>
+<td>The action failed for another reason.</td>
+</tr>
+<tr>
+<td><code>INTERNAL_ERROR</code></td>
+<td>The CLI failed on its own side, such as a result that could not be serialized.</td>
+</tr>
+</tbody>
+</table>
+<p><code>details.kind</code> refines <code>UNKNOWN_COMMAND</code> and <code>INVALID_INPUT</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>kind</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unknown_command</code></td>
+<td>The token matches no subcommand.</td>
+</tr>
+<tr>
+<td><code>incomplete_command</code></td>
+<td>A parent command needs a subcommand.</td>
+</tr>
+<tr>
+<td><code>unknown_flag</code></td>
+<td>The flag is not defined for the command.</td>
+</tr>
+<tr>
+<td><code>missing_value</code></td>
+<td>A flag that needs a value was given none.</td>
+</tr>
+<tr>
+<td><code>invalid_value</code></td>
+<td>A flag value is not valid.</td>
+</tr>
+<tr>
+<td><code>flag_conflict</code></td>
+<td>Flags that cannot be combined were given together.</td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td>The action input failed validation.</td>
+</tr>
+<tr>
+<td><code>invalid_query</code></td>
+<td>The <code>--query</code> expression is invalid.</td>
+</tr>
+<tr>
+<td><code>invalid_json</code></td>
+<td>Input that must be JSON is not valid JSON.</td>
+</tr>
+<tr>
+<td><code>unreadable_input</code></td>
+<td>The input file could not be read.</td>
+</tr>
+</tbody>
+</table>
+<p>Common <code>details</code> keys (all hold flag names or constants, never values):</p>
+<ul>
+<li><code>missing_flags</code>: the flags that must be passed.</li>
+<li><code>parent</code>, <code>available</code>, <code>token</code>: for unknown or incomplete commands.</li>
+<li><code>flag</code>, <code>command</code>: the flag or command concerned.</li>
+<li><code>flags</code>: the flags involved in a <code>flag_conflict</code>.</li>
+<li><code>source</code>: where a failing input came from, for example <code>secret_stdin</code> (<code>--&lt;auth&gt;-secret-stdin</code>), <code>secret_env</code> or <code>profile</code>.</li>
+<li><code>configured_authenticators</code>: the authenticators the profile uses, when a login flag names one it does not.</li>
+<li><code>profile</code>: the profile concerned.</li>
+<li><code>authenticators</code>: the state of each authenticator.</li>
+</ul>
+<p>Hints are constants. For example, a missing profile suggests <code>idsec profiles list</code>.</p>
+<p>A warning can appear in <code>warnings</code> on a success or error envelope. For example, when some authenticators are not logged in, the warning reads "Not all authenticators are logged in, some of the functionality will be disabled".</p>
+<p>Sample, a refusal without a required flag, from <code>idsec profiles clear --agent</code>:</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="p">{</span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="s2">&quot;error&quot;</span><span class="p">,</span><span class="nt">&quot;error&quot;</span><span class="p">:{</span><span class="nt">&quot;code&quot;</span><span class="p">:</span><span class="s2">&quot;MISSING_REQUIRED_INPUT&quot;</span><span class="p">,</span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="s2">&quot;Refusing to clear all profiles without confirmation: flag --yes is required but was not provided&quot;</span><span class="p">,</span><span class="nt">&quot;details&quot;</span><span class="p">:{</span><span class="nt">&quot;missing_flags&quot;</span><span class="p">:[</span><span class="s2">&quot;yes&quot;</span><span class="p">]}},</span><span class="nt">&quot;hints&quot;</span><span class="p">:[</span><span class="s2">&quot;agent mode never prompts; pass --yes&quot;</span><span class="p">]}</span>
+</code></pre></div></td></tr></table></div>
+<p><strong>Redaction.</strong> Messages, <code>details</code> and <code>hints</code> never contain flag values, secrets, jq expression text or input data. Where a message could echo input, it is replaced by a fixed text. <code>details</code> holds flag names only.</p>
+<h2 id="confirmations-and-interactive-commands">Confirmations and interactive commands<a class="headerlink" href="#confirmations-and-interactive-commands" title="Permanent link">&para;</a></h2>
+<p>Commands that would overwrite or delete data take <code>--yes</code>. In agent mode they never ask for confirmation.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th><code>--yes</code> needed</th>
+<th>Success <code>data</code> with <code>--yes</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profiles delete</code></td>
+<td>always (after the profile is found)</td>
+<td><code>{profile_name, deleted: true}</code></td>
+</tr>
+<tr>
+<td><code>profiles clear</code></td>
+<td>always</td>
+<td><code>null</code>, message "All profiles cleared"</td>
+</tr>
+<tr>
+<td><code>profiles add</code></td>
+<td>only if the target profile exists</td>
+<td><code>{profile_name, overwritten, profile}</code></td>
+</tr>
+<tr>
+<td><code>profiles clone</code></td>
+<td>only if the target profile exists</td>
+<td><code>{source_profile_name, profile_name, overwritten, profile}</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Without <code>--yes</code> in agent mode, the command fails with <code>MISSING_REQUIRED_INPUT</code>, <code>details.missing_flags: ["yes"]</code>, a hint, exit code <code>1</code>, and the stderr line <code>idsec: missing_required_input flag=--yes</code>. The agent can retry with <code>--yes</code>.</li>
+<li><code>overwritten</code> is <code>false</code> when the profile was created and <code>true</code> when it was replaced.</li>
+<li><code>delete</code> and <code>clone</code> check that the source profile exists first. A missing source gives <code>PROFILE_NOT_FOUND</code>.</li>
+<li>No prompt is ever shown, and agent mode has no decline path.</li>
+</ul>
+<p>Sample, creating a profile from a file, then running the same command again without <code>--yes</code>:</p>
+<div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code>idsec<span class="w"> </span>profiles<span class="w"> </span>add<span class="w"> </span>--profile-path<span class="w"> </span>profile.json<span class="w"> </span>--agent
+idsec<span class="w"> </span>profiles<span class="w"> </span>add<span class="w"> </span>--profile-path<span class="w"> </span>profile.json<span class="w"> </span>--agent
+</code></pre></div></td></tr></table></div>
+<p>The first run gives <code>overwritten: false</code>. The second run, without <code>--yes</code>, fails with <code>MISSING_REQUIRED_INPUT</code>. Passing <code>--yes</code> makes it succeed with <code>overwritten: true</code>.</p>
+<p>Other interactive commands:</p>
+<ul>
+<li><code>profiles edit</code> always fails with <code>INTERACTIVE_REQUIRED</code> and the stderr line <code>idsec: interactive_required</code>. The hint points to <code>profiles add --profile-path</code> or to <code>configure</code> flags.</li>
+<li><code>query</code> without <code>--path</code> or <code>--null-input</code> on a terminal fails with <code>MISSING_REQUIRED_INPUT</code> and <code>details.missing_flags: ["path"]</code>.</li>
+<li>The <code>idsec:</code> stderr lines are stable. They are emitted whenever the session is non-interactive, including with <code>--silent</code>, and not only in agent mode. The envelope is the primary channel.</li>
+</ul>
+<h2 id="telemetry-tag">Telemetry tag<a class="headerlink" href="#telemetry-tag" title="Permanent link">&para;</a></h2>
+<p>The <code>cla</code> telemetry tag holds the detected agent slug, <code>unknown</code> when agent mode is on but no agent was detected, or <code>human</code> otherwise. It is set on every usage report. A caller-supplied value is overwritten. Exec API calls also carry the tag as <code>cli_agent</code> in the <code>X-Cybr-Telemetry</code> header. See <a href="../telemetry/">Telemetry</a>.</p>
+<h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../../commands/schema/"><code>idsec schema</code></a>: discover services, actions and flags as JSON.</li>
+<li><a href="../config_file/">Configuration file</a>: set <code>IDSEC_AGENT_MODE</code> or <code>IDSEC_FORCE_AGENT_MODE</code> in <code>config.yaml</code>.</li>
+<li><a href="../telemetry/">Telemetry</a>: the <code>cla</code> tag.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 CyberArk
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "navigation.indexes", "navigation.tracking", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

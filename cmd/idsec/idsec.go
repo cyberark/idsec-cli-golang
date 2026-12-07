@@ -119,6 +119,7 @@ func registerActions(rootCmd *cobra.Command, profilesLoader *profiles.ProfileLoa
 		actions.NewIdsecUpgradeAction(),
 		k8sactions.NewIdsecKubectlLoginAction(profilesLoader),
 		k8sactions.NewIdsecGenerateKubeconfigAction(profilesLoader),
+		actions.NewIdsecSchemaAction(),
 		actions.NewIdsecVersionAction(),
 	}
 

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -271,12 +272,29 @@ func (a *IdsecProfilesAction) runListAction(cmd *cobra.Command, args []string) e
 
 	query, _ := cmd.Flags().GetString("query")
 	if query != "" {
-		raw, _ := cmd.Flags().GetBool("raw")
 		vars, err := queryVarsFromFlags(cmd.Flags())
 		if err != nil {
 			return err
 		}
+		if agentmode.IsEnabled() {
+			// --raw is ignored in agent mode.
+			return writeAgentQuery(output, query, vars)
+		}
+		raw, _ := cmd.Flags().GetBool("raw")
 		return applyGojqQuery(output, query, raw, vars...)
+	}
+
+	if agentmode.IsEnabled() {
+		if showAll {
+			writeAgentList(slices.Values(profilesToAny(loadedProfiles)))
+		} else {
+			items := make([]any, 0, len(loadedProfiles))
+			for _, p := range loadedProfiles {
+				items = append(items, p.ProfileName)
+			}
+			writeAgentList(slices.Values(items))
+		}
+		return nil
 	}
 
 	data, _ := json.MarshalIndent(output, "", "  ")
@@ -310,6 +328,9 @@ func (a *IdsecProfilesAction) runShowAction(cmd *cobra.Command, args []string) e
 		return err
 	}
 
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(profile)
+	}
 	data, _ := json.MarshalIndent(profile, "", "  ")
 	commonargs.PrintSuccess(string(data))
 	return nil
@@ -354,6 +375,10 @@ func (a *IdsecProfilesAction) runDeleteAction(cmd *cobra.Command, args []string)
 		commonargs.PrintFailure(fmt.Sprintf("Failed to delete profile: %v", err))
 		return ErrActionFailed
 	}
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(map[string]any{"profile_name": profileName, "deleted": true},
+			agentmode.WithSuccessMessage(fmt.Sprintf("Profile %s deleted", profileName)))
+	}
 	return nil
 }
 
@@ -384,6 +409,9 @@ func (a *IdsecProfilesAction) runClearAction(cmd *cobra.Command, args []string) 
 	if err := (*a.profilesLoader).ClearAllProfiles(); err != nil {
 		commonargs.PrintFailure(fmt.Sprintf("Failed to clear profiles: %v", err))
 		return ErrActionFailed
+	}
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(nil, agentmode.WithSuccessMessage("All profiles cleared"))
 	}
 	return nil
 }
@@ -423,7 +451,8 @@ func (a *IdsecProfilesAction) runCloneAction(cmd *cobra.Command, args []string) 
 	clonedProfile := profile
 	clonedProfile.ProfileName = newProfileName
 
-	if (*a.profilesLoader).ProfileExists(newProfileName) {
+	overwritten := (*a.profilesLoader).ProfileExists(newProfileName)
+	if overwritten {
 		ok, err := commonargs.GetConfirmation(cmd, "yes",
 			fmt.Sprintf("Profile %s already exists, do you want to override it?", newProfileName))
 		if err != nil {
@@ -437,6 +466,14 @@ func (a *IdsecProfilesAction) runCloneAction(cmd *cobra.Command, args []string) 
 	if err := (*a.profilesLoader).SaveProfile(clonedProfile); err != nil {
 		commonargs.PrintFailure(fmt.Sprintf("Failed to save cloned profile: %v", err))
 		return ErrActionFailed
+	}
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(map[string]any{
+			"source_profile_name": profileName,
+			"profile_name":        newProfileName,
+			"overwritten":         overwritten,
+			"profile":             clonedProfile,
+		}, agentmode.WithSuccessMessage(fmt.Sprintf("Profile %s cloned to %s", profileName, newProfileName)))
 	}
 	return nil
 }
@@ -499,7 +536,8 @@ func (a *IdsecProfilesAction) runAddAction(cmd *cobra.Command, args []string) er
 	if err = profile.Validate(); err != nil {
 		return profileFileFailure(fmt.Sprintf("Profile path [%s] contains an invalid profile: %q", profilePath, err.Error()), profilePath)
 	}
-	if (*a.profilesLoader).ProfileExists(profile.ProfileName) {
+	overwritten := (*a.profilesLoader).ProfileExists(profile.ProfileName)
+	if overwritten {
 		ok, err := commonargs.GetConfirmation(cmd, "yes",
 			fmt.Sprintf("Profile %q already exists. Do you want to overwrite it?", profile.ProfileName))
 		if err != nil {
@@ -512,6 +550,13 @@ func (a *IdsecProfilesAction) runAddAction(cmd *cobra.Command, args []string) er
 	if err = (*a.profilesLoader).SaveProfile(profile); err != nil {
 		commonargs.PrintFailure(fmt.Sprintf("Failed to save profile: %q", err.Error()))
 		return ErrActionFailed
+	}
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(map[string]any{
+			"profile_name": profile.ProfileName,
+			"overwritten":  overwritten,
+			"profile":      profile,
+		}, agentmode.WithSuccessMessage(fmt.Sprintf("Profile %q added successfully", profile.ProfileName)))
 	}
 	commonargs.PrintSuccess(fmt.Sprintf("Profile %q added successfully", profile.ProfileName))
 	return nil
@@ -574,4 +619,13 @@ func (a *IdsecProfilesAction) runEditAction(cmd *cobra.Command, args []string) e
 		return ErrActionFailed
 	}
 	return nil
+}
+
+// profilesToAny converts profiles to a []any for the agent list writer.
+func profilesToAny(ps []*models.IdsecProfile) []any {
+	items := make([]any, 0, len(ps))
+	for _, p := range ps {
+		items = append(items, p)
+	}
+	return items
 }

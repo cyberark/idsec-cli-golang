@@ -83,7 +83,7 @@ For a given authenticator, credentials are resolved in the following order
 
 | Field | Order |
 | :--- | :--- |
-| Secret | CLI flag → environment variable → `.idsecrc` |
+| Secret | CLI flag → stdin (`--<auth>-secret-stdin`, see [Login](../commands/login.md#reading-the-secret-from-stdin)) → environment variable → `.idsecrc` |
 | Username | CLI flag → environment variable → `.idsecrc` → profile |
 
 The relevant environment variables are `IDSEC_<AUTHENTICATOR>_USERNAME` and

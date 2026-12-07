@@ -55,6 +55,7 @@ coverage.*
 .pytest_cache/
 coverage.out
 test_results.txt
+binary_test_results.txt
 
 # Translations
 *.mo

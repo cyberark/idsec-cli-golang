@@ -128,6 +128,14 @@ func (a *IdsecQueryAction) runQueryAction(cmd *cobra.Command, _ []string) error 
 		}
 	}
 
+	if agentmode.IsEnabled() {
+		// Collected, not streamed: a runtime error leaves stdout empty so the
+		// caller's error envelope is the only output. --raw is ignored.
+		if err := writeAgentQuery(parsed, query, vars); err != nil {
+			return reportFailure(classifiedOr(err, agentmode.CodeActionFailed), err.Error(), err)
+		}
+		return nil
+	}
 	if err := applyGojqQuery(parsed, query, rawOutput, vars...); err != nil {
 		return reportFailure(classifiedOr(err, agentmode.CodeActionFailed), err.Error(), err)
 	}

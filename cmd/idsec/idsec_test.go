@@ -82,7 +82,7 @@ func TestRegisterActions(t *testing.T) {
 			name: "success_registers_all_actions",
 			validateFunc: func(t *testing.T, cmd *cobra.Command) {
 				// Check that expected commands are registered
-				expectedCommands := []string{"profiles", "cache", "configure", "login", "exec", "upgrade", "version"}
+				expectedCommands := []string{"profiles", "cache", "configure", "login", "exec", "upgrade", "version", "schema"}
 				registeredCommands := make(map[string]bool)
 				for _, subCmd := range cmd.Commands() {
 					registeredCommands[subCmd.Name()] = true
@@ -1474,5 +1474,46 @@ func TestMain_PreResolvesAgentMode(t *testing.T) {
 
 	if !agentmode.IsEnabled() {
 		t.Error("IsEnabled() = false after ResolveFromArgs with --agent")
+	}
+}
+
+// TestSchemaCommand_NeverAuthenticatesOrPrompts runs `idsec schema` through the
+// real root command with an empty HOME and an empty stdin: no profile, no
+// credentials, nothing to read. It must succeed and print a JSON document.
+func TestSchemaCommand_NeverAuthenticatesOrPrompts(t *testing.T) {
+	for _, args := range [][]string{{"schema"}, {"schema", "sia"}, {"schema", "dpa", "access"}} {
+		t.Run(strings.Join(args, "_"), func(t *testing.T) {
+			setAgentMode(t, false)
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("USERPROFILE", t.TempDir())
+
+			devNull, err := os.Open(os.DevNull)
+			if err != nil {
+				t.Fatal(err)
+			}
+			origStdin := os.Stdin
+			os.Stdin = devNull
+			t.Cleanup(func() { os.Stdin = origStdin; _ = devNull.Close() })
+
+			root := createRootCommand()
+			registerActions(root, profiles.DefaultProfilesLoader())
+			var out, errOut bytes.Buffer
+			root.SetOut(&out)
+			root.SetErr(&errOut)
+			root.SetArgs(args)
+			if err := root.Execute(); err != nil {
+				t.Fatalf("idsec %v: %v (stderr %q)", args, err, errOut.String())
+			}
+			var doc map[string]any
+			if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+				t.Fatalf("stdout is not JSON: %v\n%.300s", err, out.String())
+			}
+			if doc["schema_version"] != float64(1) {
+				t.Errorf("schema_version = %v", doc["schema_version"])
+			}
+			if errOut.Len() != 0 {
+				t.Errorf("stderr must be empty, got %q", errOut.String())
+			}
+		})
 	}
 }

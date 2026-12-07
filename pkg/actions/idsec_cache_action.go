@@ -115,6 +115,9 @@ func (a *IdsecCacheAction) runClearCacheAction(cmd *cobra.Command, args []string
 	if err := kr.ClearAllPasswords(); err != nil {
 		return agentmode.NewFailure(agentmode.CodeKeyringFailure, fmt.Errorf("failed to clear credential cache: %w", err))
 	}
+	if agentmode.IsEnabled() {
+		return writeAgentSuccess(nil, agentmode.WithSuccessMessage("Credential cache cleared"))
+	}
 	commonargs.PrintSuccess("Credential cache cleared")
 	return nil
 }

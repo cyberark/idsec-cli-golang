@@ -23,6 +23,64 @@ idsec login
 
 See [Prerequisites](https://cyberark.github.io/idsec-cli-golang/latest/howto/prerequisites/) for full setup instructions.
 
+### Create a profile
+
+Run `idsec configure` and respond to the prompts. Select **Identity Security Platform** as the authenticator and **Identity Personal User** as the authentication method:
+
+```shell linenums="0"
+idsec configure
+```
+
+```
+? Profile Name              my-profile
+? Profile Description       <Optional>
+? Which authenticator ...   Identity Security Platform
+? Authentication Method     Identity Personal User
+? Username                  user@cyberark.cloud.12345
+? MFA Method ...            <Optional>
+? Identity Url              <Optional>
+? Identity Tenant Subdomain <Optional>
+```
+
+The **Identity Tenant Subdomain** prompt depends on where your tenant is hosted:
+
+- **AWS:** tenant subdomain is an optional field.
+- **Azure:** you must enter your tenant subdomain. (You can't login without it.)
+
+Your subdomain is the prefix of your tenant URL, the text between `https://` and the first dot.
+
+| Tenant URL in your browser | Subdomain to enter |
+|----------------------------|--------------------|
+| `https://mytenant.example.cloud/` | `mytenant` |
+
+For example, for an Azure tenant:
+
+```
+? Identity Tenant Subdomain mytenant
+```
+
+The CLI prints the saved profile and confirms where it was written:
+
+```json
+{
+  "profile_name": "my-profile",
+  "profile_description": "",
+  "auth_profiles": {
+    "isp": {
+      "username": "user@cyberark.cloud.12345",
+      "auth_method": "identity",
+      "auth_method_settings": {
+        "identity_mfa_method": "",
+        "identity_mfa_interactive": true,
+        "identity_url": "",
+        "identity_tenant_subdomain": ""
+      }
+    }
+  }
+}
+Profile has been saved to ~/.idsec/profiles
+```
+
 ### Install kubectl
 
 `kubectl` is what you run against the cluster; the idsec CLI only supplies its credentials. Install it on the machine where you run `kubectl`:

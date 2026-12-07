@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -170,10 +171,13 @@ func NewIdsecLoginAction(profilesLoader *profiles.ProfileLoader) *IdsecLoginActi
 //   - profile-name: Specifies which profile to use for authentication
 //   - force: Forces login even if valid tokens exist
 //   - no-shared-secrets: Disables credential sharing between authenticators
-//   - show-tokens: Displays authentication tokens in output
+//   - show-tokens: Displays authentication tokens in output; in agent mode it is
+//     also required for --query to see token and refresh_token (outside agent
+//     mode --query implies --show-tokens)
 //   - refresh-auth: Attempts to refresh existing tokens from cache
 //   - [authenticator]-username: Username for specific authenticators
 //   - [authenticator]-secret: Secret/password for specific authenticators
+//   - [authenticator]-secret-stdin: Read the secret for an authenticator from stdin
 //
 // Parameters:
 //   - cmd: The parent cobra command to attach the login command to
@@ -200,16 +204,26 @@ func (a *IdsecLoginAction) DefineAction(cmd *cobra.Command) {
 	loginCmd.Flags().String("profile-name", profiles.DefaultProfileName(), "Profile name to load")
 	loginCmd.Flags().Bool("force", false, "Whether to force login even though token has not expired yet")
 	loginCmd.Flags().Bool("no-shared-secrets", false, "Do not share secrets between different authenticators with the same username")
-	loginCmd.Flags().Bool("show-tokens", false, "Print out tokens as well if not silent")
+	loginCmd.Flags().Bool("show-tokens", false, "Print out tokens as well if not silent; in agent mode also required for --query to see token and refresh_token")
 	loginCmd.Flags().Bool("refresh-auth", false, "If a cache exists, will also try to refresh it")
 	loginCmd.Flags().String("credentials-file", "", "Path to an .idsecrc credentials file (INI). Overrides auto-discovery and IDSEC_CREDENTIALS_FILE")
 	loginCmd.Flags().Bool("no-credentials-file", false, "Do not auto-discover an .idsecrc credentials file; only an explicit --credentials-file or IDSEC_CREDENTIALS_FILE is used")
-	loginCmd.Flags().String("query", "", "jq expression to apply to the JSON token output (implies --show-tokens)")
+	loginCmd.Flags().String("query", "", "jq expression to apply to the JSON token output (implies --show-tokens; in agent mode token and refresh_token are included only with --show-tokens)")
 	registerQueryVarFlags(loginCmd.Flags())
 
+	stdinFlags := make([]string, 0, len(auth.SupportedAuthenticatorsList))
 	for _, authenticator := range auth.SupportedAuthenticatorsList {
 		loginCmd.Flags().String(fmt.Sprintf("%s-username", authenticator.AuthenticatorName()), "", fmt.Sprintf("Username to authenticate with to %s", authenticator.AuthenticatorHumanReadableName()))
-		loginCmd.Flags().String(fmt.Sprintf("%s-secret", authenticator.AuthenticatorName()), "", fmt.Sprintf("Secret to authenticate with to %s", authenticator.AuthenticatorHumanReadableName()))
+		loginCmd.Flags().String(fmt.Sprintf("%s-secret", authenticator.AuthenticatorName()), "", fmt.Sprintf("Secret to authenticate with to %s. WARNING: a secret passed on the command line is exposed via ps -ef, /proc/<pid>/cmdline and shell history; prefer --%s-secret-stdin", authenticator.AuthenticatorHumanReadableName(), authenticator.AuthenticatorName()))
+		stdinFlag := credentials.StdinSecretFlag(authenticator.AuthenticatorName())
+		loginCmd.Flags().Bool(stdinFlag, false, fmt.Sprintf("Read the secret to authenticate with to %s from stdin (first line), keeping it out of the process list and shell history", authenticator.AuthenticatorHumanReadableName()))
+		stdinFlags = append(stdinFlags, stdinFlag)
+	}
+	// There is a single stdin stream, so only one authenticator can read its
+	// secret from it. Letting cobra own the conflict yields the standard
+	// INVALID_INPUT / flag_conflict failure before any work happens.
+	if len(stdinFlags) > 1 {
+		loginCmd.MarkFlagsMutuallyExclusive(stdinFlags...)
 	}
 
 	cmd.AddCommand(loginCmd)
@@ -250,6 +264,16 @@ func (a *IdsecLoginAction) DefineAction(cmd *cobra.Command) {
 func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string) error {
 	a.CommonActionsExecution(cmd, loginArgs, false)
 
+	stdinAuthenticator := stdinSecretAuthenticator(cmd)
+	// A piped secret means stdin is not a terminal anyone can answer prompts
+	// on. Disable interactive mode globally (not just for the CLI's own
+	// username/secret prompts) so the SDK's MFA prompts and the configure
+	// fallback for a missing profile take their non-interactive paths instead
+	// of prompting on the pipe.
+	if stdinAuthenticator != "" {
+		config.DisableInteractive()
+	}
+
 	profileName, _ := cmd.Flags().GetString("profile-name")
 	profile, err := a.loadProfileWithConfigureFlow(profileName, cmd)
 	if err != nil {
@@ -267,6 +291,12 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 			agentmode.WithHint(hintProfilesList), agentmode.WithHint(hintProfileCreate))
 	}
 
+	if stdinAuthenticator != "" {
+		if _, ok := profile.AuthProfiles[stdinAuthenticator]; !ok {
+			return stdinAuthenticatorNotConfigured(profile, stdinAuthenticator)
+		}
+	}
+
 	credentialsFileFlag, _ := cmd.Flags().GetString("credentials-file")
 	noCredentialsFile, _ := cmd.Flags().GetBool("no-credentials-file")
 	credentialsFile, err := credentials.Load(credentialsFileFlag, noCredentialsFile)
@@ -278,7 +308,28 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 	sharedSecretsMap := make(map[authmodels.IdsecAuthMethod][][2]string)
 	tokensMap := make(map[string]*authmodels.IdsecToken)
 
-	for authenticatorName, authProfile := range profile.AuthProfiles {
+	// In agent mode the per-authenticator status lines are collected into the
+	// envelope message instead of being printed. Authenticators are visited in
+	// sorted order so the message is deterministic.
+	agent := agentmode.IsEnabled()
+	var agentNotes []string
+	note := func(msg string) {
+		if agent {
+			agentNotes = append(agentNotes, msg)
+			return
+		}
+		args.PrintSuccess(msg)
+	}
+	authenticatorNames := make([]string, 0, len(profile.AuthProfiles))
+	for name := range profile.AuthProfiles {
+		authenticatorNames = append(authenticatorNames, name)
+	}
+	if agent {
+		slices.Sort(authenticatorNames)
+	}
+
+	for _, authenticatorName := range authenticatorNames {
+		authProfile := profile.AuthProfiles[authenticatorName]
 		authenticator := auth.SupportedAuthenticators[authenticatorName]
 		force, _ := cmd.Flags().GetBool("force")
 		refreshAuth, _ := cmd.Flags().GetBool("refresh-auth")
@@ -287,12 +338,12 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 				if refreshAuth {
 					_, err := authenticator.LoadAuthentication(profile, true)
 					if err == nil {
-						args.PrintSuccess(fmt.Sprintf("%s Authentication Refreshed", authenticator.AuthenticatorHumanReadableName()))
+						note(fmt.Sprintf("%s Authentication Refreshed", authenticator.AuthenticatorHumanReadableName()))
 						continue
 					}
 					a.logger.Info("%s Failed to refresh token, performing normal login [%s]", authenticator.AuthenticatorHumanReadableName(), err.Error())
 				} else {
-					args.PrintSuccess(fmt.Sprintf("%s Already Authenticated", authenticator.AuthenticatorHumanReadableName()))
+					note(fmt.Sprintf("%s Already Authenticated", authenticator.AuthenticatorHumanReadableName()))
 					continue
 				}
 			}
@@ -308,15 +359,31 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 		rcUser := credentialsFile.Username(profile.ProfileName, authenticatorName)
 		rcSecret := credentialsFile.Secret(profile.ProfileName, authenticatorName)
 
-		// Secret precedence for both modes: flag > env var > .idsecrc file.
+		// stdin is read only when requested and not overridden by the explicit
+		// flag, so `--<auth>-secret` keeps the highest precedence.
+		useStdin, _ := cmd.Flags().GetBool(credentials.StdinSecretFlag(authenticatorName))
+		stdinSecret := ""
+		if useStdin && flagSecret == "" {
+			stdinSecret, err = readStdinSecret()
+			if err != nil {
+				return stdinSecretFailure(authenticator.AuthenticatorHumanReadableName(), authenticatorName, err)
+			}
+		}
+
+		// Secret precedence for both modes: flag > stdin > env var > .idsecrc file.
 		resolvedSecret, secretSource := firstNonEmptyWithSource(
 			credSource{flagSecret, credSourceFlag},
+			credSource{stdinSecret, credSourceStdin},
 			credSource{envSecret, credSourceEnv},
 			credSource{rcSecret, credSourceFile},
 		)
 		secret := &authmodels.IdsecSecret{Secret: resolvedSecret}
 
-		if config.IsInteractive() && slices.Contains(authmodels.IdsecAuthMethodsRequireCredentials, authProfile.AuthMethod) {
+		// Interactive mode is already disabled above when any secret is piped
+		// in; !useStdin is kept as a local guard for this authenticator.
+		interactive := config.IsInteractive() && !useStdin
+
+		if interactive && slices.Contains(authmodels.IdsecAuthMethodsRequireCredentials, authProfile.AuthMethod) {
 			// Username default shown in the prompt: flag > env var > .idsecrc file > profile.
 			usernameDefault := firstNonEmpty(flagUser, envUser, rcUser, authProfile.Username)
 			authProfile.Username, err = args.GetArg(
@@ -366,7 +433,7 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 					secret = &authmodels.IdsecSecret{Secret: secretStr}
 				}
 			}
-		} else if !config.IsInteractive() && slices.Contains(authmodels.IdsecAuthMethodsRequireCredentials, authProfile.AuthMethod) {
+		} else if !interactive && slices.Contains(authmodels.IdsecAuthMethodsRequireCredentials, authProfile.AuthMethod) {
 			// Silent username precedence: flag > env var > .idsecrc file > profile.
 			effectiveUser := firstNonEmpty(flagUser, envUser, rcUser, authProfile.Username)
 			if effectiveUser == "" {
@@ -417,10 +484,13 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 	}
 	showTokens, _ := cmd.Flags().GetBool("show-tokens")
 	query, _ := cmd.Flags().GetString("query")
-	// --query implies --show-tokens so the expression can reach all fields.
-	if query != "" {
-		showTokens = true
-	}
+	// Human mode: --query implies --show-tokens (unchanged). Agent mode: the
+	// envelope is a captured channel, so token/refresh_token reach the query
+	// input only when --show-tokens is passed (the flag value, not Changed).
+	// includeTokens is used only where the tokens are stripped from the
+	// marshalled copy; the no-query output keeps following showTokens.
+	includeTokens := showTokens || (query != "" && !agent)
+	tokensWithheld := agent && query != "" && !includeTokens && len(tokensMap) > 0
 
 	// Build a per-authenticator map regardless of output mode so --query and
 	// normal printing share the same preparation logic.
@@ -432,7 +502,7 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 		tokenMap := make(map[string]interface{})
 		data, _ := json.Marshal(v)
 		_ = json.Unmarshal(data, &tokenMap)
-		if !showTokens {
+		if !includeTokens {
 			delete(tokenMap, "token")
 			delete(tokenMap, "refresh_token")
 		}
@@ -445,7 +515,31 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 		if err != nil {
 			return err
 		}
+		if agent {
+			if tokensWithheld {
+				// Constant text only; never include token values.
+				agentNotes = append(agentNotes, "Login tokens are hidden; pass --show-tokens to include token and refresh_token in --query input")
+			}
+			return writeAgentQuery(allTokens, query, vars, loginAgentMessageOpts(agentNotes)...)
+		}
 		return applyGojqQuery(allTokens, query, raw, vars...)
+	}
+
+	if agent {
+		// The token JSON is already in data; the message only names the
+		// authenticators so secrets are never duplicated into it.
+		if !showTokens && len(tokensMap) > 0 {
+			agentNotes = append(agentNotes, "Login tokens are hidden")
+		}
+		names := make([]string, 0, len(allTokens))
+		for k := range allTokens {
+			names = append(names, k)
+		}
+		slices.Sort(names)
+		for _, k := range names {
+			agentNotes = append(agentNotes, fmt.Sprintf("%s Token", k))
+		}
+		return writeAgentSuccess(allTokens, loginAgentMessageOpts(agentNotes)...)
 	}
 
 	if !showTokens && len(tokensMap) > 0 {
@@ -456,6 +550,15 @@ func (a *IdsecLoginAction) runLoginAction(cmd *cobra.Command, loginArgs []string
 		args.PrintSuccess(fmt.Sprintf("%s Token\n%s", k, jsonData))
 	}
 	return nil
+}
+
+// loginAgentMessageOpts joins the collected login status lines with "; " into
+// the envelope message. No option is returned when there are no lines.
+func loginAgentMessageOpts(notes []string) []agentmode.SuccessOption {
+	if len(notes) == 0 {
+		return nil
+	}
+	return []agentmode.SuccessOption{agentmode.WithSuccessMessage(strings.Join(notes, "; "))}
 }
 
 // rcAvailable returns the extra reason-line fields describing the credentials
@@ -476,9 +579,68 @@ type credSourceKind int
 const (
 	credSourceNone credSourceKind = iota
 	credSourceFlag
+	credSourceStdin
 	credSourceEnv
 	credSourceFile
 )
+
+// readStdinSecret reads a piped secret from stdin. It is a variable so tests
+// can substitute a reader without touching the process's real stdin.
+var readStdinSecret = credentials.ReadStdinSecret
+
+// stdinSecretAuthenticator returns the name of the authenticator whose secret
+// was requested from stdin, or "" when no --<auth>-secret-stdin flag is set.
+// At most one can be set: the flags are mutually exclusive (see DefineAction).
+func stdinSecretAuthenticator(cmd *cobra.Command) string {
+	for _, authenticator := range auth.SupportedAuthenticatorsList {
+		name := authenticator.AuthenticatorName()
+		if set, _ := cmd.Flags().GetBool(credentials.StdinSecretFlag(name)); set {
+			return name
+		}
+	}
+	return ""
+}
+
+// stdinAuthenticatorNotConfigured reports a --<auth>-secret-stdin flag naming
+// an authenticator the profile does not use. Without this the flag would be
+// silently ignored (stdin never read) and the login would fail later with a
+// misleading "secret required" for a different authenticator.
+func stdinAuthenticatorNotConfigured(profile *models.IdsecProfile, authenticatorName string) error {
+	flag := "--" + credentials.StdinSecretFlag(authenticatorName)
+	configured := make([]string, 0, len(profile.AuthProfiles))
+	for name := range profile.AuthProfiles {
+		configured = append(configured, name)
+	}
+	slices.Sort(configured)
+	return loginFailure(
+		fmt.Sprintf("%s was set, but profile %q does not use the %s authenticator (configured: %s)",
+			flag, profile.ProfileName, authenticatorName, strings.Join(configured, ", ")),
+		string(agentmode.CodeInvalidInput), authenticatorName, nil,
+		agentmode.WithDetail("kind", agentmode.KindValidation),
+		agentmode.WithDetail("flag", flag),
+		agentmode.WithDetail("profile", profile.ProfileName),
+		agentmode.WithDetail("configured_authenticators", configured))
+}
+
+// stdinSecretFailure reports a secret that was requested from stdin but could
+// not be read. A terminal, empty or closed stdin is SECRET_REQUIRED (the caller
+// asked for stdin but supplied nothing), as is an open stdin that never
+// delivers a line before the read deadline; any other read error is
+// CONFIG_ERROR.
+// The message never contains data read from stdin.
+func stdinSecretFailure(humanName, authenticatorName string, err error) error {
+	flag := credentials.StdinSecretFlag(authenticatorName)
+	reason := loginReasonConfigError
+	if errors.Is(err, credentials.ErrStdinIsTerminal) || errors.Is(err, credentials.ErrStdinSecretEmpty) ||
+		errors.Is(err, credentials.ErrStdinSecretTimeout) {
+		reason = loginReasonSecretRequired
+	}
+	return loginFailure(
+		fmt.Sprintf("Failed to read the %s secret from stdin (--%s): %v", humanName, flag, err),
+		reason, authenticatorName, nil,
+		agentmode.WithDetail("source", "secret_stdin"),
+		agentmode.WithDetail("flag", flag))
+}
 
 // credSource pairs a candidate credential value with its source.
 type credSource struct {

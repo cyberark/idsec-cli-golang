@@ -34,6 +34,8 @@ The following services are supported (the available services depend on the autho
 
 Each service has its own subcommands and respective arguments. Run `idsec <service> --help` for the full list.
 
+For machine-readable discovery of actions and flags, use [`idsec schema`](schema.md). It lists the same surface as JSON; the output reflects the release build's filtering, so disabled actions are omitted in release builds (see `released_features_only`).
+
 ## Running
 <!-- idsec-example: skip reason="bare 'idsec exec' shows help text, not a service command" -->
 ```shell linenums="0"
@@ -62,7 +64,7 @@ Paging is client-side only. The CLI still receives the SDK result and only contr
 idsec policy cloud-access list-policies --profile-name myprofile --page-size 10 | jq '.'
 ```
 
-In agent mode (`--agent`) or silent mode (`--silent`), `--page-size` never pauses and the output is always a single JSON array, even when stdout is a terminal.
+With `--silent` outside agent mode, `--page-size` never pauses and output is one JSON array. In agent mode (`--agent`), `--page-size` and `--format` are ignored and one envelope is written. See [Agent mode](../config/agent_mode.md).
 
 Search is not built into the interactive pager. For searching or filtering, pipe the command output to tools such as `less`, `grep`, or `jq`:
 
@@ -190,6 +192,8 @@ Usage:
   idsec exec [command]
 
 Available Commands:
+  access      
+  ars         (aliases: accessrequests)
   cmgr        (aliases: connectormanager, cm)
   identity    (aliases: idaptive, id)
   pcloud      (aliases: privilegecloud, pc)
@@ -198,29 +202,38 @@ Available Commands:
   sechub      (aliases: secretshub, sh)
   sia         (aliases: dpa)
   sm          (aliases: sessionmonitoring)
-  access
 
 Flags:
-      --allow-output                Allow stdout / stderr even when silent and not interactive
-      --disable-cert-verification   Disables certificate verification on HTTPS calls, unsafe!
+      --agent                       Run in agent mode (machine-readable output, no prompts, no color)
+      --allow-output                Allow informational output even when silent and not interactive (failures are always printed to stderr)
+      --arg stringArray             Bind a jq variable to a string value, as name=value (usable as $name); repeatable
+      --argjson stringArray         Bind a jq variable to a JSON value, as name=json (usable as $name); repeatable
+      --disable-cert-verification   Disables certificate verification on HTTPS calls, unsafe! Avoid using in production environments!
       --disable-telemetry           Disables telemetry data collection
       --dry-run                     Print the action, operation, resolved arguments, and secret fields as JSON without authenticating or executing
+      --format string               Output format: auto (service-defined formatter when available, otherwise JSON) or json (always JSON) (default "auto")
   -h, --help                        help for exec
       --log-level string            Log level to use while verbose (default "INFO")
       --logger-style string         Which verbose logger style to use (default "default")
+      --no-agent                    Explicitly disable agent mode even when auto-detected
       --output-path string          Output file to write data to
       --page-size int               Show N items per page in interactive output, pausing between pages (0 = disabled)
       --profile-name string         Profile name to load (default "idsec")
-      --arg stringArray             Bind a jq variable to a string value, as name=value (usable as $name); repeatable
-      --argjson stringArray         Bind a jq variable to a JSON value, as name=json (usable as $name); repeatable
+      --proxy-address string        Proxy address to use for HTTP/HTTPS calls, if not given will resolve from environment variables
+      --proxy-password string       Password for proxy authentication
+      --proxy-username string       Username for proxy authentication
       --query string                jq expression applied to the JSON output (e.g. '.name', '.[] | select(.active)')
       --raw                         Raw output: disable colored output; with --query, also print string results unquoted (like jq -r)
-      --refresh-auth                If a cache exists, will also try to refresh it
+      --refresh-auth                If a cache exists, will also try to refresh it (default true)
       --request-file string         Request file containing the parameters for the exec action
       --retry-count int             Retry count for execution (default 1)
       --silent                      Silent execution, no interactiveness
+      --suppress-version-check      Whether to suppress version check
       --trusted-cert string         Certificate to use for HTTPS calls
       --verbose                     Whether to verbose log
+
+Global Flags:
+      --config string   Path to configuration file (default ~/.idsec/config.yaml)
 
 Use "idsec exec [command] --help" for more information about a command.
 ```

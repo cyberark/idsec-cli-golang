@@ -116,6 +116,9 @@ The CLI has the following basic commands:
     idsec login --silent --isp-secret mysecret
     ```
 
+    !!! warning "Secrets on the command line"
+        A secret passed with `--isp-secret` is exposed via `ps -ef`, `/proc/<pid>/cmdline` and shell history. For real secrets use `--isp-secret-stdin` or the `IDSEC_ISP_SECRET_FILE` environment variable instead. See [login](commands/login.md#supplying-credentials-without-prompts).
+
 1. Execute actions (such as generating a short-lived SSO password):
 
     ```shell linenums="0"
@@ -144,6 +147,8 @@ Since v0.14.0, `idsec` writes only command results to stdout:
 A failing command leaves stdout empty, so `idsec exec ... | jq` never receives
 an error message as input. Failure messages are printed to stderr even with
 `--silent`. Warnings and notices still follow `--silent` and `--allow-output`.
+
+For AI coding agents and scripts, see [Agent mode](config/agent_mode.md): it writes one JSON envelope to stdout.
 
 Before v0.14.0, failure messages and `--verbose` logs were written to stdout.
 Scripts that searched stdout for messages such as `Failed to...` should check

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/cyberark/idsec-cli-golang/pkg/agentmode"
 	commonargs "github.com/cyberark/idsec-cli-golang/pkg/common/args"
 	"github.com/cyberark/idsec-sdk-golang/pkg/auth"
 	"github.com/cyberark/idsec-sdk-golang/pkg/models"
@@ -199,10 +200,17 @@ func (a *IdsecStatusAction) runStatusAction(cmd *cobra.Command, _ []string) erro
 		// profile that exists but has no authenticators.
 		missing := profileStatus{Profile: profileName, Exists: false, Authenticated: false, Authenticators: []authenticatorStatus{}}
 		if query != "" {
+			if agentmode.IsEnabled() {
+				return writeAgentQuery(missing, query, queryVars)
+			}
 			return applyGojqQuery(missing, query, rawOutput, queryVars...)
 		}
 		if quiet {
 			return quietExit(exitStatusProfileMissing)
+		}
+		if agentmode.IsEnabled() {
+			return writeAgentSuccess(missing, agentmode.WithSuccessMessage(
+				fmt.Sprintf("No profile was found for the name %s. Run `idsec configure` to set one up.", profileName)))
 		}
 		if asJSON {
 			data, _ := json.MarshalIndent(missing, "", "  ")
@@ -287,6 +295,9 @@ func (a *IdsecStatusAction) runStatusAction(cmd *cobra.Command, _ []string) erro
 	}
 
 	if query != "" {
+		if agentmode.IsEnabled() {
+			return writeAgentQuery(status, query, queryVars)
+		}
 		return applyGojqQuery(status, query, rawOutput, queryVars...)
 	}
 
@@ -296,6 +307,13 @@ func (a *IdsecStatusAction) runStatusAction(cmd *cobra.Command, _ []string) erro
 			return nil
 		}
 		return quietExit(code)
+	}
+
+	if agentmode.IsEnabled() {
+		// Always JSON in agent mode; --json is ignored. A profile that is not
+		// authenticated is still a successful status report (exit 0), so exactly
+		// one success envelope is written and no non-zero exit follows it.
+		return writeAgentSuccess(status)
 	}
 
 	if asJSON {

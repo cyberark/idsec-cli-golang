@@ -109,6 +109,13 @@ func (a *IdsecBaseAction) CommonActionsConfiguration(cmd *cobra.Command) {
 	cmd.PersistentFlags().String("proxy-address", "", "Proxy address to use for HTTP/HTTPS calls, if not given will resolve from environment variables")
 	cmd.PersistentFlags().String("proxy-username", "", "Username for proxy authentication")
 	cmd.PersistentFlags().String("proxy-password", "", "Password for proxy authentication")
+	registerAgentFlags(cmd)
+}
+
+// registerAgentFlags registers only the --agent/--no-agent flags on cmd. It is
+// shared by CommonActionsConfiguration and by commands (e.g. version) that do
+// not take the other common flags.
+func registerAgentFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().Bool("agent", false, "Run in agent mode (machine-readable output, no prompts, no color)")
 	cmd.PersistentFlags().Bool("no-agent", false, "Explicitly disable agent mode even when auto-detected")
 	cmd.MarkFlagsMutuallyExclusive("agent", "no-agent")

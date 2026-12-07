@@ -1,14 +1,21 @@
 package actions
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
 	"github.com/cyberark/idsec-cli-golang/pkg/actions/testutils"
+	"github.com/cyberark/idsec-cli-golang/pkg/agentmode"
 	"github.com/cyberark/idsec-cli-golang/pkg/credentials"
+	"github.com/cyberark/idsec-sdk-golang/pkg/auth"
+	"github.com/cyberark/idsec-sdk-golang/pkg/config"
 	"github.com/cyberark/idsec-sdk-golang/pkg/models"
 	authmodels "github.com/cyberark/idsec-sdk-golang/pkg/models/auth"
 )
@@ -195,6 +202,400 @@ func TestRunLoginActionSilentUsernameResolution(t *testing.T) {
 		}
 		if !strings.Contains(output, "A secret is required") {
 			t.Errorf("expected the run to proceed to the secret check, got:\n%s", output)
+		}
+	})
+}
+
+// recordingAuth wraps a real authenticator and records the secret passed to
+// Authenticate instead of performing a network login.
+type recordingAuth struct {
+	auth.IdsecAuth
+	gotSecret         *authmodels.IdsecSecret
+	calls             int
+	interactiveAtAuth bool
+}
+
+func (r *recordingAuth) IsAuthenticated(*models.IdsecProfile) bool { return false }
+
+func (r *recordingAuth) Authenticate(_ *models.IdsecProfile, _ *authmodels.IdsecAuthProfile, secret *authmodels.IdsecSecret, _ bool, _ bool) (*authmodels.IdsecToken, error) {
+	r.calls++
+	r.gotSecret = secret
+	// Captured at the point the real SDK authenticators decide whether they
+	// may prompt (e.g. ISP's interactive MFA).
+	r.interactiveAtAuth = config.IsInteractive()
+	return &authmodels.IdsecToken{Token: "tok", Username: "testuser"}, nil
+}
+
+// stubPVWAAuthenticator swaps the pvwa authenticator for a recordingAuth for the
+// duration of the test.
+func stubPVWAAuthenticator(t *testing.T) *recordingAuth {
+	t.Helper()
+	orig := auth.SupportedAuthenticators["pvwa"]
+	rec := &recordingAuth{IdsecAuth: orig}
+	auth.SupportedAuthenticators["pvwa"] = rec
+	t.Cleanup(func() { auth.SupportedAuthenticators["pvwa"] = orig })
+	return rec
+}
+
+// stubStdin replaces the stdin secret reader with one that reads from input
+// (or returns err), and counts how many times it is called.
+func stubStdin(t *testing.T, input string, err error) *int {
+	t.Helper()
+	calls := 0
+	orig := readStdinSecret
+	readStdinSecret = func() (string, error) {
+		calls++
+		if err != nil {
+			return "", err
+		}
+		return credentials.ReadSecret(strings.NewReader(input))
+	}
+	t.Cleanup(func() { readStdinSecret = orig })
+	return &calls
+}
+
+// newStdinLoginCmd extends newSilentLoginCmd with the stdin flags.
+func newStdinLoginCmd(profileName string, silent bool) *cobra.Command {
+	cmd := newSilentLoginCmd(profileName)
+	_ = cmd.Flags().Set("silent", strconv.FormatBool(silent))
+	cmd.Flags().Bool("pvwa-secret-stdin", false, "PVWA secret from stdin")
+	cmd.Flags().String("isp-username", "", "ISP username")
+	cmd.Flags().String("isp-secret", "", "ISP secret")
+	cmd.Flags().Bool("isp-secret-stdin", false, "ISP secret from stdin")
+	return cmd
+}
+
+func newPVWALoginAction() *IdsecLoginAction {
+	mockLoader := testutils.NewMockProfileLoader()
+	mockLoader.LoadProfileFunc = func(name string) (*models.IdsecProfile, error) {
+		return testutils.CreateTestProfileWithAuth(name, "pvwa", authmodels.PVWA), nil
+	}
+	return NewIdsecLoginAction(mockLoader.AsProfileLoader())
+}
+
+// TestLoginCommandStdinSecretFlagsMutuallyExclusive verifies the stdin flags
+// conflict through cobra's flag groups, so the failure is the standard
+// INVALID_INPUT / flag_conflict shared with every other flag conflict, and it
+// happens before the login action runs (nothing is read or authenticated).
+func TestLoginCommandStdinSecretFlagsMutuallyExclusive(t *testing.T) {
+	isolateCredentialEnv(t)
+	calls := stubStdin(t, "unused", nil)
+	root := &cobra.Command{Use: "idsec", SilenceErrors: true, SilenceUsage: true}
+	NewIdsecLoginAction(testutils.NewMockProfileLoader().AsProfileLoader()).DefineAction(root)
+	root.SetArgs([]string{"login", "--silent", "--isp-secret-stdin", "--pvwa-secret-stdin"})
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("expected an error when two stdin flags are set")
+	}
+	if *calls != 0 {
+		t.Errorf("stdin must not be read on a flag conflict; reads=%d", *calls)
+	}
+	f := ClassifyError(err)
+	if f.Code != agentmode.CodeInvalidInput {
+		t.Errorf("code = %s, want %s (err: %v)", f.Code, agentmode.CodeInvalidInput, err)
+	}
+	if f.Details["kind"] != agentmode.KindFlagConflict {
+		t.Errorf("details.kind = %v, want %s", f.Details["kind"], agentmode.KindFlagConflict)
+	}
+	flags, _ := f.Details["flags"].([]string)
+	if !slices.Equal(flags, []string{"isp-secret-stdin", "pvwa-secret-stdin"}) {
+		t.Errorf("details.flags = %v, want [isp-secret-stdin pvwa-secret-stdin]", f.Details["flags"])
+	}
+}
+
+func TestLoginCommandRegistersStdinSecretFlags(t *testing.T) {
+	root := &cobra.Command{Use: "idsec"}
+	NewIdsecLoginAction(testutils.NewMockProfileLoader().AsProfileLoader()).DefineAction(root)
+	loginCmd, _, err := root.Find([]string{"login"})
+	if err != nil {
+		t.Fatalf("login command not found: %v", err)
+	}
+	for _, name := range []string{"isp-secret-stdin", "pvwa-secret-stdin"} {
+		f := loginCmd.Flags().Lookup(name)
+		if f == nil {
+			t.Errorf("expected flag --%s to be registered", name)
+			continue
+		}
+		if f.Value.Type() != "bool" {
+			t.Errorf("--%s should be a bool flag, got %s", name, f.Value.Type())
+		}
+	}
+}
+
+func TestRunLoginActionSecretStdin(t *testing.T) {
+	const pipedSecret = "piped-s3cr3t"
+
+	t.Run("silent_pipe_read_succeeds", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret+"\n", nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		var err error
+		output := testutils.CaptureStderr(func() { err = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if err != nil {
+			t.Fatalf("expected login to succeed, got %v\n%s", err, output)
+		}
+		if rec.calls != 1 || rec.gotSecret == nil || rec.gotSecret.Secret != pipedSecret {
+			t.Fatalf("expected Authenticate to receive the piped secret, got calls=%d secret=%v", rec.calls, rec.gotSecret)
+		}
+		if strings.Contains(output, pipedSecret) {
+			t.Errorf("piped secret leaked to stderr:\n%s", output)
+		}
+	})
+
+	t.Run("interactive_mode_does_not_prompt", func(t *testing.T) {
+		// Without --silent the run would normally prompt; with the secret
+		// piped in it must use the piped value instead of reading a prompt.
+		isolateCredentialEnv(t)
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", false)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != pipedSecret {
+			t.Fatalf("expected the piped secret, got %v", rec.gotSecret)
+		}
+	})
+
+	t.Run("stdin_disables_sdk_interactive_mode", func(t *testing.T) {
+		// Without --silent, a piped secret must still turn interactive mode
+		// off globally, so SDK-side prompts (ISP interactive MFA) cannot try
+		// to read from the pipe.
+		isolateCredentialEnv(t)
+		t.Cleanup(config.EnableInteractive)
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", false)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if rec.interactiveAtAuth {
+			t.Error("expected interactive mode to be disabled when the SDK authenticates with a piped secret")
+		}
+	})
+
+	t.Run("silent_closed_stdin_fails_fast", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, "", nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		var err error
+		output := testutils.CaptureStderr(func() { err = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if err == nil {
+			t.Fatal("expected an error for empty stdin")
+		}
+		if rec.calls != 0 {
+			t.Errorf("Authenticate must not be called when stdin is empty")
+		}
+		for _, want := range []string{"--pvwa-secret-stdin", "reason=SECRET_REQUIRED authenticator=pvwa"} {
+			if !strings.Contains(output, want) {
+				t.Errorf("expected output to contain %q, got:\n%s", want, output)
+			}
+		}
+	})
+
+	t.Run("terminal_stdin_fails_fast", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		stubPVWAAuthenticator(t)
+		stubStdin(t, "", credentials.ErrStdinIsTerminal)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		output := testutils.CaptureStderr(func() { _ = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if !strings.Contains(output, "reason=SECRET_REQUIRED") || !strings.Contains(output, "stdin is a terminal") {
+			t.Errorf("expected a terminal-stdin SECRET_REQUIRED failure, got:\n%s", output)
+		}
+	})
+
+	t.Run("stdin_timeout_is_secret_required", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		stubPVWAAuthenticator(t)
+		stubStdin(t, "", credentials.ErrStdinSecretTimeout)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		output := testutils.CaptureStderr(func() { _ = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if !strings.Contains(output, "reason=SECRET_REQUIRED authenticator=pvwa") || !strings.Contains(output, "timed out") {
+			t.Errorf("expected a timeout SECRET_REQUIRED failure, got:\n%s", output)
+		}
+	})
+
+	t.Run("stdin_read_error_is_config_error", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		stubPVWAAuthenticator(t)
+		stubStdin(t, "", errors.New("read /dev/stdin: bad file descriptor"))
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		output := testutils.CaptureStderr(func() { _ = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if !strings.Contains(output, "reason=CONFIG_ERROR authenticator=pvwa") {
+			t.Errorf("expected CONFIG_ERROR, got:\n%s", output)
+		}
+	})
+
+	t.Run("stdin_beats_env_var", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		t.Setenv("IDSEC_PVWA_SECRET", "from-env")
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != pipedSecret {
+			t.Fatalf("expected stdin to win over IDSEC_PVWA_SECRET, got %v", rec.gotSecret)
+		}
+	})
+
+	t.Run("stdin_beats_credentials_file", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		rc := filepath.Join(t.TempDir(), ".idsecrc")
+		if err := os.WriteFile(rc, []byte("[default]\npvwa_secret = from-file\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+		_ = cmd.Flags().Set("credentials-file", rc)
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != pipedSecret {
+			t.Fatalf("expected stdin to win over the .idsecrc secret, got %v", rec.gotSecret)
+		}
+	})
+
+	t.Run("flag_beats_stdin_and_stdin_is_not_read", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		rec := stubPVWAAuthenticator(t)
+		calls := stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+		_ = cmd.Flags().Set("pvwa-secret", "from-flag")
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != "from-flag" {
+			t.Fatalf("expected --pvwa-secret to win, got %v", rec.gotSecret)
+		}
+		if *calls != 0 {
+			t.Errorf("stdin must not be read when --pvwa-secret is set, read %d times", *calls)
+		}
+	})
+
+	t.Run("stdin_not_read_without_flag", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		t.Setenv("IDSEC_PVWA_SECRET", "from-env")
+		rec := stubPVWAAuthenticator(t)
+		calls := stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+
+		if err := newPVWALoginAction().runLoginAction(cmd, nil); err != nil {
+			t.Fatalf("expected login to succeed, got %v", err)
+		}
+		if *calls != 0 {
+			t.Errorf("stdin must not be read unless --pvwa-secret-stdin is set")
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != "from-env" {
+			t.Fatalf("expected the env secret, got %v", rec.gotSecret)
+		}
+	})
+
+	t.Run("stdin_flag_for_unconfigured_authenticator_rejected", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		rec := stubPVWAAuthenticator(t)
+		calls := stubStdin(t, pipedSecret, nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		// The profile only uses pvwa, so --isp-secret-stdin would otherwise be
+		// silently ignored and the login would fail with a misleading
+		// "pvwa secret required".
+		_ = cmd.Flags().Set("isp-secret-stdin", "true")
+
+		var err error
+		output := testutils.CaptureStderr(func() { err = newPVWALoginAction().runLoginAction(cmd, nil) })
+		if err == nil {
+			t.Fatal("expected an error for a stdin flag naming an unconfigured authenticator")
+		}
+		if *calls != 0 || rec.calls != 0 {
+			t.Errorf("stdin must not be read and nothing authenticated; reads=%d auths=%d", *calls, rec.calls)
+		}
+		for _, want := range []string{"--isp-secret-stdin", "configured: pvwa", "reason=INVALID_INPUT authenticator=isp"} {
+			if !strings.Contains(output, want) {
+				t.Errorf("expected output to contain %q, got:\n%s", want, output)
+			}
+		}
+		if strings.Contains(output, pipedSecret) {
+			t.Error("piped secret leaked into output")
+		}
+		f := ClassifyError(err)
+		if f.Code != agentmode.CodeInvalidInput || f.Details["kind"] != agentmode.KindValidation {
+			t.Errorf("failure = %s/%v, want %s/%s", f.Code, f.Details["kind"], agentmode.CodeInvalidInput, agentmode.KindValidation)
+		}
+	})
+}
+
+// TestRunLoginActionSecretStdinAgentMode verifies a stdin-sourced secret works
+// under --agent: one success envelope is written and neither the piped secret
+// nor any stdin-specific text leaks into it.
+func TestRunLoginActionSecretStdinAgentMode(t *testing.T) {
+	const pipedSecret = "piped-agent-s3cr3t"
+
+	t.Run("success_envelope", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		setExecAgentMode(t, true)
+		rec := stubPVWAAuthenticator(t)
+		stubStdin(t, pipedSecret+"\n", nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		stdout, stderr, err := captureLoginRun(t, newPVWALoginAction(), cmd)
+		if err != nil {
+			t.Fatalf("expected login to succeed, got %v\n%s", err, stderr)
+		}
+		if rec.gotSecret == nil || rec.gotSecret.Secret != pipedSecret {
+			t.Fatalf("expected Authenticate to receive the piped secret, got %v", rec.gotSecret)
+		}
+		decodeLogin(t, stdout)
+		if strings.Contains(stdout+stderr, pipedSecret) {
+			t.Errorf("piped secret leaked into agent output:\nstdout=%s\nstderr=%s", stdout, stderr)
+		}
+	})
+
+	t.Run("closed_stdin_error_envelope", func(t *testing.T) {
+		isolateCredentialEnv(t)
+		setExecAgentMode(t, true)
+		stubPVWAAuthenticator(t)
+		stubStdin(t, "", nil)
+		cmd := newStdinLoginCmd("test-profile", true)
+		_ = cmd.Flags().Set("pvwa-secret-stdin", "true")
+
+		_, _, err := captureLoginRun(t, newPVWALoginAction(), cmd)
+		var failure *agentmode.Failure
+		if !errors.As(err, &failure) {
+			t.Fatalf("expected an agentmode.Failure, got %v", err)
+		}
+		if failure.Code != agentmode.CodeSecretRequired {
+			t.Errorf("code = %s, want %s", failure.Code, agentmode.CodeSecretRequired)
+		}
+		if failure.Details["flag"] != "pvwa-secret-stdin" || failure.Details["source"] != "secret_stdin" {
+			t.Errorf("unexpected details: %v", failure.Details)
 		}
 	})
 }

@@ -571,7 +571,7 @@ func (a *IdsecConfigureAction) runInteractiveConfigureAction(cmd *cobra.Command,
 //
 // The function requires all necessary configuration to be provided via flags and
 // will return errors for missing required fields or invalid configurations.
-func (a *IdsecConfigureAction) runSilentConfigureAction(cmd *cobra.Command, args []string) (*models.IdsecProfile, error) {
+func (a *IdsecConfigureAction) runSilentConfigureAction(cmd *cobra.Command, _ []string) (*models.IdsecProfile, error) {
 	// Load the profile based on the CLI params and merge the rest of the params
 	profileName, err := cmd.Flags().GetString("profile-name")
 	if err != nil {
@@ -640,7 +640,10 @@ func (a *IdsecConfigureAction) runSilentConfigureAction(cmd *cobra.Command, args
 				return nil, err
 			}
 			if slices.Contains(authmodels.IdsecAuthMethodsRequireCredentials, authMethod) && authProfile.Username == "" {
-				return nil, fmt.Errorf("missing username for authenticator [%s]", authenticator.AuthenticatorHumanReadableName())
+				// Name the flag so configureFailure reports MISSING_REQUIRED_INPUT
+				// with details.missing_flags instead of a generic CONFIG_ERROR.
+				return nil, fmt.Errorf("missing username for authenticator [%s]: %w",
+					authenticator.AuthenticatorHumanReadableName(), args.NewMissingRequiredInputError(authPrefix+"username"))
 			}
 
 			var methodSettings interface{}
@@ -753,7 +756,20 @@ func (a *IdsecConfigureAction) runConfigureCommand(cmd *cobra.Command, configure
 		if err := (*a.profilesLoader).SaveProfile(profile); err != nil {
 			return configureFailure(configureStageSave, fmt.Sprintf("Failed to save profile: %v", err), err)
 		}
-		args.PrintSuccessBright(fmt.Sprintf("Profile has been saved to %s", profiles.GetProfilesFolder()))
+		if !agentmode.IsEnabled() {
+			args.PrintSuccessBright(fmt.Sprintf("Profile has been saved to %s", profiles.GetProfilesFolder()))
+		}
+	}
+
+	if agentmode.IsEnabled() {
+		// One envelope, written last. The profile holds no secrets (username,
+		// auth method and non-secret method settings only), so it is emitted as is.
+		if dryRun {
+			return writeAgentDryRun(profile, query, queryVars, agentmode.WithSuccessMessage(
+				fmt.Sprintf("Dry run: profile is valid and would be saved to %s (not saved)", profiles.GetProfilesFolder())))
+		}
+		savedMsg := agentmode.WithSuccessMessage(fmt.Sprintf("Profile has been saved to %s", profiles.GetProfilesFolder()))
+		return writeAgentQuery(profile, query, queryVars, savedMsg)
 	}
 
 	if query != "" {
@@ -801,6 +817,16 @@ func (a *IdsecConfigureAction) runConfigureAction(cmd *cobra.Command, configureA
 			return nil, configureFailure(configureStageSave, fmt.Sprintf("Failed to save profile: %v", err), err)
 		}
 		return nil, nil
+	}
+	if agentmode.IsEnabled() {
+		// The envelope is written last; a serialize failure is returned as an
+		// error (nothing written), never after a success envelope.
+		if err := writeAgentSuccess(profile, agentmode.WithSuccessMessage(
+			fmt.Sprintf("Profile has been saved to %s", profiles.GetProfilesFolder()))); err != nil {
+			a.logger.Error("Error serializing idsec profile %v", err)
+			return nil, err
+		}
+		return profile, nil
 	}
 	data, err := json.MarshalIndent(profile, "", "  ")
 	if err != nil {

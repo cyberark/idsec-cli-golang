@@ -67,3 +67,6 @@ This lasts for the current session only. To keep it, add the same directory to P
 ```shell linenums="0"
 idsec login --silent --isp-secret <my-idsec-secret>
 ```
+
+!!! warning "Secrets on the command line"
+    A secret passed with `--isp-secret` is exposed via `ps -ef`, `/proc/<pid>/cmdline` and shell history. For real secrets use `--isp-secret-stdin` or the `IDSEC_ISP_SECRET_FILE` environment variable instead. See [login](../commands/login.md#supplying-credentials-without-prompts).

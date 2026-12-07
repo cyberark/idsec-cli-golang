@@ -153,7 +153,7 @@ func (s *IdsecServiceExecAction) fillRemainingSchema(schema interface{}, flags *
 			}
 			desc := field.Tag.Get("desc")
 			if desc != "" {
-				desc += " (This is a complex type and will be parsed as JSON or array of JSONs)"
+				desc += complexFlagDescSuffix
 			}
 			flags.String(flagName, field.Tag.Get("default"), desc)
 		}
@@ -401,13 +401,6 @@ func (s *IdsecServiceExecAction) defineServiceExecAction(
 
 	applyActionDefDeprecation(actionCmd, actionDef)
 
-	actionDest := actionDef.ActionName
-	if len(parentActionsDef) > 0 {
-		for _, p := range parentActionsDef {
-			actionDest += "_" + p.ActionName
-		}
-	}
-
 	if len(actionDef.Schemas) > 0 {
 		for actionName, rawSchema := range actionDef.Schemas {
 			schema, schemaDep := actions.UnwrapSchema(rawSchema)
@@ -436,47 +429,38 @@ func (s *IdsecServiceExecAction) defineServiceExecAction(
 				}
 				gpflag.GenerateTo(flags, subCmd.Flags())
 				s.fillRemainingSchema(schema, subCmd.Flags())
-				reflectedSchema := reflect.TypeOf(schema).Elem()
-				// We find the field by the flag name
-				// There might be a misalignment between the flag name and the field name case wise
-				// So we first try to find the field by the flag name
-				// And then try to find it with ignore case
-				for _, flag := range flags {
-					caser := cases.Title(language.English)
-					flagNameTitled := strings.ReplaceAll(caser.String(flag.Name), "-", "")
-					field, ok := reflectedSchema.FieldByName(flagNameTitled)
-					if !ok {
-						fieldFound := false
-						for i := 0; i < reflectedSchema.NumField(); i++ {
-							possibleField := reflectedSchema.Field(i)
-							if strings.EqualFold(possibleField.Name, flagNameTitled) {
-								field = possibleField
-								fieldFound = true
-								break
-							}
-						}
-						if !fieldFound {
+				// Required, default and deprecation follow the field the legacy
+				// matcher picks for each sflags flag (legacyFlagBinding); flags
+				// without a match, and the JSON flags fillRemainingSchema adds, are
+				// left untouched. This deliberately does not use the schemaFlags
+				// machinery: the schema metadata walkers are for `idsec schema`
+				// only and must not run (or be able to panic) on every CLI
+				// invocation.
+				schemaType := reflect.TypeOf(schema).Elem()
+				if schemaType.Kind() == reflect.Struct {
+					for _, p := range flags {
+						field, required, ok := legacyFlagBinding(schemaType, p.Name)
+						if !ok {
 							continue
 						}
-					}
-					// Skip cobra's required-flag enforcement under --dry-run so a
-					// plan can be produced from a request file alone, without
-					// re-specifying every required flag on the command line.
-					if strings.Contains(field.Tag.Get("validate"), "required") && !dryRunRequested() {
-						err = subCmd.MarkFlagRequired(flag.Name)
-						if err != nil {
-							return nil, err
+						// Skip cobra's required-flag enforcement under --dry-run so a
+						// plan can be produced from a request file alone, without
+						// re-specifying every required flag on the command line.
+						if required && !dryRunRequested() {
+							if err := subCmd.MarkFlagRequired(p.Name); err != nil {
+								return nil, err
+							}
 						}
-					}
-					if field.Tag.Get("default") != "" {
-						subCmd.Flag(flag.Name).DefValue = field.Tag.Get("default")
-					}
-					if fieldDep := actions.FieldDeprecation(field); fieldDep != nil {
-						if err := deprecation.MarkFlag(subCmd.Flags(), flag.Name, deprecation.Deprecation{
-							Message:     fieldDep.Message,
-							Replacement: fieldDep.Replacement,
-						}); err != nil {
-							return nil, err
+						if def := field.Tag.Get("default"); def != "" {
+							subCmd.Flag(p.Name).DefValue = def
+						}
+						if fieldDep := actions.FieldDeprecation(field); fieldDep != nil {
+							if err := deprecation.MarkFlag(subCmd.Flags(), p.Name, deprecation.Deprecation{
+								Message:     fieldDep.Message,
+								Replacement: fieldDep.Replacement,
+							}); err != nil {
+								return nil, err
+							}
 						}
 					}
 				}
@@ -868,18 +852,7 @@ func (s *IdsecServiceExecAction) renderAgentSuccess(result []reflect.Value, acti
 			return err
 		}
 		value, _ := s.extractOutputValue(result)
-		vals, err := runGojqQuery(value, query, vars...)
-		if err != nil {
-			return err
-		}
-		var env agentmode.Envelope
-		switch len(vals) {
-		case 1:
-			env = agentmode.NewSuccessEnvelope(vals[0])
-		default:
-			env = agentmode.NewSuccessEnvelope(vals, agentmode.WithCount(len(vals)))
-		}
-		return s.writeAgentEnvelope(env)
+		return writeAgentQuery(value, query, vars)
 	}
 
 	for _, res := range result {
@@ -908,7 +881,8 @@ func (s *IdsecServiceExecAction) renderAgentSuccess(result []reflect.Value, acti
 // writeAgentEnvelope writes env to stdout. A write failure is logged, not
 // returned. A marshal failure is returned as an INTERNAL_ERROR failure: the
 // payload is a CLI-side defect rather than an action failure or bad input, and
-// the fixed message avoids echoing payload data.
+// the fixed message avoids echoing payload data. It stays separate from
+// writeAgentSuccess to keep the exec-specific message and the per-action logger.
 func (s *IdsecServiceExecAction) writeAgentEnvelope(env agentmode.Envelope) error {
 	err := agentmode.WriteSuccess(os.Stdout, env)
 	if err == nil {
@@ -1306,26 +1280,9 @@ func (s *IdsecServiceExecAction) RunExecAction(api *cli.IdsecCLIAPI, cmd *cobra.
 	}
 
 	// Resolve the action schema
-	var actionSchemaDef *actions.IdsecServiceCLIActionDefinition = nil
-	for _, servicePart := range serviceParts {
-		if actionSchemaDef != nil {
-			for _, actionDef := range actionSchemaDef.Subactions {
-				if actionDef.ActionName == servicePart {
-					actionSchemaDef = actionDef
-					break
-				}
-			}
-		} else {
-			for _, cliActionDef := range registry.TopLevelCLIActions() {
-				if cliActionDef.ActionName == servicePart {
-					actionSchemaDef = cliActionDef
-					break
-				}
-			}
-			if actionSchemaDef == nil {
-				return fmt.Errorf("action %s not found in service %s", actionName, serviceNameTitled)
-			}
-		}
+	actionSchemaDef, found := findActionDefinition(registry.TopLevelCLIActions(), serviceParts)
+	if !found {
+		return fmt.Errorf("action %s not found in service %s", actionName, serviceNameTitled)
 	}
 	rawActionSchema, ok := actionSchemaDef.Schemas[actionName]
 	if !ok {
@@ -1425,7 +1382,31 @@ func (s *IdsecServiceExecAction) dryRunExecAction(cmd *cobra.Command) error {
 
 	// Non-nil here: buildDryRunPlan already failed out if exec was not found.
 	execCmd := findExecCommand(cmd)
-	if query, _ := execCmd.PersistentFlags().GetString("query"); query != "" {
+	query, _ := execCmd.PersistentFlags().GetString("query")
+
+	// Agent mode: one envelope {"dry_run": true, "plan": ...}, written last.
+	// The plan is the same (secret-masked) payload human mode prints, and
+	// --query runs on that payload, never on the envelope. A failure writes
+	// nothing to stdout and is returned as an error envelope by the caller.
+	if agentmode.IsEnabled() {
+		var vars []queryVar
+		if query != "" {
+			var err error
+			if vars, err = queryVarsFromFlags(execCmd.PersistentFlags()); err != nil {
+				return reportDryRunFailure(err.Error(), err)
+			}
+		}
+		if err := writeAgentDryRun(plan, query, vars); err != nil {
+			if errors.Is(err, agentmode.ErrMarshal) {
+				// Redacted message only: never echo the payload.
+				return reportDryRunFailure("Failed to render dry-run plan: "+ClassifyError(err).Message, err)
+			}
+			return reportDryRunFailure(err.Error(), err)
+		}
+		return nil
+	}
+
+	if query != "" {
 		raw, _ := execCmd.PersistentFlags().GetBool("raw")
 		vars, err := queryVarsFromFlags(execCmd.PersistentFlags())
 		if err != nil {
@@ -1535,31 +1516,12 @@ func deriveOperation(serviceParts []string, actionName string) string {
 // action registry, mirroring the resolution used by RunExecAction. It returns
 // a nil schema (and nil error) for actions that take no arguments.
 func resolveDryRunSchema(serviceParts []string, actionName string) (interface{}, error) {
-	var actionSchemaDef *actions.IdsecServiceCLIActionDefinition
-	for _, servicePart := range serviceParts {
-		if actionSchemaDef != nil {
-			var next *actions.IdsecServiceCLIActionDefinition
-			for _, sub := range actionSchemaDef.Subactions {
-				if sub.ActionName == servicePart {
-					next = sub
-					break
-				}
-			}
-			actionSchemaDef = next
-		} else {
-			for _, cliActionDef := range registry.TopLevelCLIActions() {
-				if cliActionDef.ActionName == servicePart {
-					actionSchemaDef = cliActionDef
-					break
-				}
-			}
-		}
-		if actionSchemaDef == nil {
-			return nil, fmt.Errorf("action %s not found for service path %s", actionName, strings.Join(serviceParts, " "))
-		}
-	}
-	if actionSchemaDef == nil {
+	if len(serviceParts) == 0 {
 		return nil, fmt.Errorf("action %s not found", actionName)
+	}
+	actionSchemaDef, found := findActionDefinition(registry.TopLevelCLIActions(), serviceParts)
+	if !found {
+		return nil, fmt.Errorf("action %s not found for service path %s", actionName, strings.Join(serviceParts, " "))
 	}
 	rawActionSchema, ok := actionSchemaDef.Schemas[actionName]
 	if !ok {

@@ -592,12 +592,13 @@ func TestConfigureDryRunFailures_AgentCodes(t *testing.T) {
 			wantDetails: map[string]any{"kind": agentmode.KindInvalidValue, "flag": "arg"},
 		},
 		{
-			name:        "build",
+			name:        "build_missing_username",
 			setup:       withSilentMode,
 			run:         configure(nil, map[string]string{"dry-run": "true", "isp-username": ""}),
-			wantStderr:  "Dry run: failed to build profile: missing username for authenticator [Identity Security Platform]\n",
-			wantCode:    agentmode.CodeConfigError,
-			wantDetails: stage("build"),
+			wantStderr:  "Dry run: failed to build profile: missing username for authenticator [Identity Security Platform]: flag --isp-username is required but was not provided\n",
+			wantCode:    agentmode.CodeMissingRequiredInput,
+			wantDetails: map[string]any{"missing_flags": []string{"isp-username"}},
+			wantHints:   []string{passFlagHint("isp-username")},
 		},
 		{
 			name:        "validate",
@@ -670,14 +671,15 @@ func TestConfigurePlainFailures_AgentCodes(t *testing.T) {
 	stage := func(s string) map[string]any { return map[string]any{"source": "configure", "stage": s} }
 	runAgentCommandCases(t, []agentCommandCase{
 		{
-			name:        "build",
+			name:        "build_missing_username",
 			setup:       withSilentMode,
 			run:         configure(nil, map[string]string{"isp-username": ""}),
 			wantStderr:  "",
 			humanErr:    wantPanic,
-			wantCode:    agentmode.CodeConfigError,
-			wantDetails: stage("build"),
-			agentStderr: strPtr("failed to build profile: missing username for authenticator [Identity Security Platform]\n"),
+			wantCode:    agentmode.CodeMissingRequiredInput,
+			wantDetails: map[string]any{"missing_flags": []string{"isp-username"}},
+			wantHints:   []string{passFlagHint("isp-username")},
+			agentStderr: strPtr("failed to build profile: missing username for authenticator [Identity Security Platform]: flag --isp-username is required but was not provided\n"),
 		},
 		{
 			name:        "validate",

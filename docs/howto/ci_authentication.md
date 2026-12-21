@@ -15,12 +15,21 @@ For the full list of credential sources and their precedence, see
 ## Use a service user
 
 Headless logins need an identity that never asks for interactive MFA. A regular
-user with MFA enabled cannot be used: `login` fails with `MFA_REQUIRED` because
-nothing can answer the challenge. Use a dedicated **service user** with
-interactive MFA disabled and only the permissions the job needs (least
-privilege). See
+user logs in with the default `identity` authentication method, and if that
+login requires MFA, `login` fails with `MFA_REQUIRED` because nothing can answer
+the challenge.
+
+Use a dedicated **service user** created as an OAuth client
+(`idsec identity users create --is-oauth-client`), with only the permissions the
+job needs (least privilege). Configure its profile with
+`--isp-auth-method identity_service_user`. That method logs in with the OAuth2
+client credentials grant, so there is no MFA challenge. See
 [Create Identity Service User With Attributes](create_identity_service_user_with_attributes.md)
 for how to create one.
+
+The examples below use `identity_service_user`. A profile on the default
+`identity` method also works headlessly, but only if your tenant does not
+require MFA for that user.
 
 ## Choose a secret channel
 
@@ -49,14 +58,21 @@ with `PROFILE_NOT_FOUND` without one. Create it once per runner, without
 prompts, before the first login:
 
 ```shell linenums="0"
-idsec configure --silent --work-with-isp --isp-username ci-service-user@example.com
+idsec configure --silent --work-with-isp \
+  --isp-username ci-service-user@example.com \
+  --isp-auth-method identity_service_user
 ```
 
 Skip this step if your image or job already ships a configured profile. It is
 safe to rerun: `configure --silent` merges the flags into an existing profile.
-It also removes any authenticator that is not named with a `--work-with-*`
-flag, so pass every authenticator the profile should keep (for example add
-`--work-with-pvwa` if the profile also uses PVWA).
+Two exceptions:
+
+- It removes any authenticator that is not named with a `--work-with-*` flag,
+  so pass every authenticator the profile should keep (for example add
+  `--work-with-pvwa` if the profile also uses PVWA).
+- It resets the authentication method to the default `identity` method when
+  `--isp-auth-method` is omitted, even on a profile that used
+  `identity_service_user`. Always pass `--isp-auth-method` when rerunning.
 
 ## Token cache on macOS and Windows runners
 
@@ -124,7 +140,9 @@ export IDSEC_ISP_USERNAME="ci-service-user@example.com"
 export IDSEC_BASIC_KEYRING=true
 
 # Create the profile. Safe to rerun: it merges into an existing profile.
-idsec configure --silent --work-with-isp --isp-username "$IDSEC_ISP_USERNAME"
+# Keep --isp-auth-method: omitting it resets the profile to the default method.
+idsec configure --silent --work-with-isp --isp-username "$IDSEC_ISP_USERNAME" \
+  --isp-auth-method identity_service_user
 
 # Log in. printf is a shell builtin, so the secret is not visible in ps.
 if ! LOGIN_ERR=$(printf '%s' "$ISP_SECRET" \
@@ -153,7 +171,8 @@ jobs:
           IDSEC_ISP_USERNAME: ${{ vars.IDSEC_ISP_USERNAME }}
           ISP_SECRET: ${{ secrets.IDSEC_ISP_SECRET }}
         run: |
-          idsec configure --silent --work-with-isp --isp-username "$IDSEC_ISP_USERNAME"
+          idsec configure --silent --work-with-isp --isp-username "$IDSEC_ISP_USERNAME" \
+            --isp-auth-method identity_service_user
           printf '%s' "$ISP_SECRET" | idsec login --silent --isp-secret-stdin
           idsec status --quiet
 ```
@@ -169,6 +188,12 @@ GitHub masks the secret in logs, and `printf` keeps it out of the process list.
 exits non-zero. Branch on that line instead of the prose message. The reasons
 are listed in
 [Failure exit codes and reasons](../commands/login.md#failure-exit-codes-and-reasons).
-The most common in CI are `SECRET_REQUIRED` (the secret was not supplied or
-stdin was empty) and `MFA_REQUIRED` (the account needs interactive MFA, so it
-cannot be used headlessly).
+The most common in CI are:
+
+- `SECRET_REQUIRED`: the secret was not supplied or stdin was empty.
+- `MFA_REQUIRED`: the profile uses the default `identity` method and the account
+  needs interactive MFA. Rerun `configure` with
+  `--isp-auth-method identity_service_user` for an OAuth client service user.
+- `AUTH_FAILED`: the credentials were rejected. With `identity_service_user`,
+  check that the user was created as an OAuth client (`--is-oauth-client`) and
+  that the secret is current.
